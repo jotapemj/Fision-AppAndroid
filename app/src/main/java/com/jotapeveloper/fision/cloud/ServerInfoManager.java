@@ -81,17 +81,27 @@ public class ServerInfoManager {
         return (v == null || v.isEmpty()) ? null : v;
     }
 
-    /** Server API generation this client speaks (JSON keys and states). */
-    public static final int SUPPORTED_MAJOR = 2;
+    /** Server MAJOR versions whose HTTP API this client speaks (JSON keys and
+     *  states). Server 3.0.0 changed only its command line, not the API. */
+    public static final int MIN_SUPPORTED_MAJOR = 2;
+    public static final int MAX_SUPPORTED_MAJOR = 3;
 
-    /** The server reported a version whose MAJOR differs from
-     *  {@link #SUPPORTED_MAJOR}: app or server needs an update. False when
-     *  the version is unknown or unreadable. */
+    /** Supported range for display, e.g. "2.x–3.x". */
+    public static String supportedRangeLabel() {
+        return MIN_SUPPORTED_MAJOR == MAX_SUPPORTED_MAJOR
+                ? MIN_SUPPORTED_MAJOR + ".x"
+                : MIN_SUPPORTED_MAJOR + ".x–" + MAX_SUPPORTED_MAJOR + ".x";
+    }
+
+    /** The server reported a MAJOR version outside the supported range: app
+     *  or server needs an update. False when the version is unknown or
+     *  unreadable. */
     public boolean isIncompatible() {
         String v = getVersion();
         if (v == null) return false;
         try {
-            return Integer.parseInt(v.trim().split("\\.")[0]) != SUPPORTED_MAJOR;
+            int major = Integer.parseInt(v.trim().split("\\.")[0]);
+            return major < MIN_SUPPORTED_MAJOR || major > MAX_SUPPORTED_MAJOR;
         } catch (NumberFormatException e) {
             return false;
         }

@@ -175,9 +175,9 @@ public class SettingsActivity extends AppCompatActivity
             String ver = getString(R.string.server_version_fmt, serverVersion);
             CharSequence sub = ver;
             if (incompatible) {
-                // "Server: v1.x" (version in warning orange) / "Compatible: v2.x".
+                // "Server: v1.x" (version in warning orange) / "Compatible: v2.x–3.x".
                 String compat = getString(R.string.server_version_fmt,
-                        ServerInfoManager.SUPPORTED_MAJOR + ".x");
+                        ServerInfoManager.supportedRangeLabel());
                 String text = getString(R.string.server_version_incompatible, ver, compat);
                 android.text.SpannableString sp = new android.text.SpannableString(text);
                 int at = text.indexOf(ver);
