@@ -137,6 +137,7 @@
     <string name="title_guitar">吉他</string>
     <string name="title_piano">钢琴</string>
     <string name="title_winds">管乐</string>
+    <string name="title_trombone">长号</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">独奏</string>
@@ -298,6 +299,7 @@
     <string name="import_stem_drums">打击乐</string>
     <string name="import_stem_piano">钢琴</string>
     <string name="import_stem_brass">木管 / 铜管</string>
+    <string name="import_stem_winds_no_trombone">不含长号</string>
     <string name="import_send_short">上传</string>
     <string name="import_mode_4stem">4 轨</string>
     <string name="import_mode_2stem">2 轨</string>

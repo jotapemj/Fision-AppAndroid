@@ -142,6 +142,7 @@
     <string name="title_guitar">Гітара</string>
     <string name="title_piano">Піаніно</string>
     <string name="title_winds">Духові</string>
+    <string name="title_trombone">Тромбон</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Соло</string>
@@ -311,6 +312,7 @@
     <string name="import_stem_drums">Перкусія</string>
     <string name="import_stem_piano">Піаніно</string>
     <string name="import_stem_brass">Духові / Метал</string>
+    <string name="import_stem_winds_no_trombone">Без тромбона</string>
     <string name="import_send_short">Завантажити</string>
     <string name="import_mode_4stem">4 стеми</string>
     <string name="import_mode_2stem">2 стеми</string>

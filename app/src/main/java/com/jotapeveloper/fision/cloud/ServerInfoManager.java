@@ -107,6 +107,27 @@ public class ServerInfoManager {
         }
     }
 
+    /** True when the reported server version is at least major.minor.patch.
+     *  False when the version is unknown or unreadable. */
+    public boolean isAtLeast(int major, int minor, int patch) {
+        String v = getVersion();
+        if (v == null) return false;
+        String[] parts = v.trim().split("[.\\-+]");
+        int[] want = {major, minor, patch};
+        try {
+            for (int i = 0; i < 3; i++) {
+                int have = i < parts.length ? Integer.parseInt(parts[i]) : 0;
+                if (have != want[i]) return have > want[i];
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** The server separates the trombone on its own (server 3.2.0). */
+    public boolean supportsTrombone() { return isAtLeast(3, 2, 0); }
+
     /** Free VRAM at the last fetch, in MB; -1 when unknown (server before 1.4.0). */
     public int getVramFreeMb() { return prefs.getInt(KEY_VRAM_FREE_MB, -1); }
     /** Minimum free VRAM the server needs for a GPU job, in MB; -1 when unknown. */

@@ -77,6 +77,38 @@
                 android:textSize="16sp"
                 tools:text="Vocals" />
 
+            <!-- Secondary note under the name (winds while trombone is selected). -->
+            <LinearLayout
+                android:id="@+id/ll_import_stem_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="5dp"
+                    android:src="@drawable/ic_info"
+                    app:tint="#99FFFFFF"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/tv_import_stem_hint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/noto_sans_regular"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="13sp"
+                    tools:text="Without trombone" />
+            </LinearLayout>
+
             <!-- Variant options (vocals, drums only). -->
             <LinearLayout
                 android:id="@+id/ll_import_stem_variant"

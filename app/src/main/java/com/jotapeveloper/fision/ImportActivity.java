@@ -70,11 +70,15 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
      *  button and calls POST /library/{hash}/reprocess. */
     public static final String EXTRA_REPROCESS_HASH = "reprocessHash";
 
-    /** Row order of the stem list. "winds" maps to the server key "brass";
-     *  "other" is the rest of the mix, not a server stem. */
-    private static final List<String> TILE_STEMS =
-            Arrays.asList("vocals", "guitar", "bass", "drums", "piano", "winds",
+    /** Row order of every stem the screen knows. "winds" maps to the server key
+     *  "brass"; "other" is the rest of the mix, not a server stem. "trombone"
+     *  is listed only when the server separates it (see syncTromboneTile). */
+    private static final List<String> ALL_TILE_STEMS =
+            Arrays.asList("vocals", "guitar", "bass", "drums", "piano", "trombone", "winds",
                     ImportStemTileAdapter.REST_STEM);
+    private static final String TROMBONE = "trombone";
+    /** Rows currently shown; also the stems sent in a custom config. */
+    private final List<String> tileStems = new java.util.ArrayList<>(ALL_TILE_STEMS);
     /** Stems isolated by the classic 4-stem preset (besides the rest of the mix). */
     private static final Set<String> PRESET_4STEM =
             new HashSet<>(Arrays.asList("vocals", "bass", "drums"));
@@ -171,7 +175,10 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
         rvStems.setLayoutManager(new LinearLayoutManager(this));
         // The default animator interpolates bounds on every rebind.
         rvStems.setItemAnimator(null);
-        tileAdapter = new ImportStemTileAdapter(TILE_STEMS, this);
+        if (!com.jotapeveloper.fision.cloud.ServerInfoManager.get(this).supportsTrombone()) {
+            tileStems.remove(TROMBONE);
+        }
+        tileAdapter = new ImportStemTileAdapter(tileStems, this);
         rvStems.setAdapter(tileAdapter);
 
         // Edge fades: each one shows only while content remains beyond its edge.
@@ -282,6 +289,27 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
         if (gpuWarningBanner != null)
             gpuWarningBanner.setVisibility(ready && !mgr.hasGpu() ? View.VISIBLE : View.GONE);
         if (bSend != null) bSend.setEnabled(ready);
+        syncTromboneTile(mgr.supportsTrombone());
+    }
+
+    /** Shows the trombone row only on servers that separate it. Older servers
+     *  never receive the "trombone" key: an unknown key would change the
+     *  config_json and miss the cache for songs already processed. */
+    private void syncTromboneTile(boolean supported) {
+        if (tileAdapter == null) return;
+        int idx = tileStems.indexOf(TROMBONE);
+        if (supported && idx < 0) {
+            int at = tileStems.indexOf("winds");
+            if (at < 0) at = tileStems.size() - 1;
+            tileStems.add(at, TROMBONE);
+            tileAdapter.notifyItemInserted(at);
+            refreshSeparationUi();
+        } else if (!supported && idx >= 0) {
+            tileStems.remove(idx);
+            customSelected.remove(TROMBONE);
+            tileAdapter.notifyItemRemoved(idx);
+            refreshSeparationUi();
+        }
     }
 
     /** Configures the activity in reprocess mode: no picker, hero from the
@@ -341,7 +369,7 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
             if (stemsObj instanceof Map) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> stems = (Map<String, Object>) stemsObj;
-                for (String stem : TILE_STEMS) {
+                for (String stem : ALL_TILE_STEMS) {
                     if (ImportStemTileAdapter.REST_STEM.equals(stem)) continue;
                     if (isStemEnabled(stems, serverKey(stem))) customSelected.add(stem);
                 }
@@ -385,6 +413,12 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
     // Presets have no variants: the classic separation is fixed.
     @Override public boolean isVocalsSplit() { return isCustomMode() && customVocalsSplit; }
     @Override public boolean isDrumsSplit()  { return isCustomMode() && customDrumsSplit; }
+
+    /** With trombone selected, the winds stem comes out without it. */
+    @Override public int hintResource(String stem) {
+        return "winds".equals(stem) && tileStems.contains(TROMBONE) && isSelected(TROMBONE)
+                ? R.string.import_stem_winds_no_trombone : 0;
+    }
 
     @Override public int restNameResource() {
         return isPreset2() ? R.string.title_accompaniment : R.string.title_other;
@@ -871,7 +905,7 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
             sep.put("vocals", customVocalsSplit ? "split" : "single");
 
             Map<String, Object> stems = new LinkedHashMap<>();
-            for (String stem : TILE_STEMS) {
+            for (String stem : tileStems) {
                 if (ImportStemTileAdapter.LOCKED_STEM.equals(stem)
                         || ImportStemTileAdapter.REST_STEM.equals(stem)) continue;
                 stems.put(serverKey(stem), stemEntry(customSelected.contains(stem),

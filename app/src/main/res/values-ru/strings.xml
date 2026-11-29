@@ -137,6 +137,7 @@
     <string name="title_guitar">Гитара</string>
     <string name="title_piano">Фортепиано</string>
     <string name="title_winds">Духовые</string>
+    <string name="title_trombone">Тромбон</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Соло</string>
@@ -301,6 +302,7 @@
     <string name="import_stem_drums">Ударные</string>
     <string name="import_stem_piano">Фортепиано</string>
     <string name="import_stem_brass">Духовые / медные</string>
+    <string name="import_stem_winds_no_trombone">Без тромбона</string>
     <string name="import_send_short">Загрузить</string>
     <string name="import_mode_4stem">4 дорожки</string>
     <string name="import_mode_2stem">2 дорожки</string>

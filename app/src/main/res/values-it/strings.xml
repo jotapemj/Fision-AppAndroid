@@ -137,6 +137,7 @@
     <string name="title_guitar">Chitarra</string>
     <string name="title_piano">Pianoforte</string>
     <string name="title_winds">Fiati</string>
+    <string name="title_trombone">Trombone</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -300,6 +301,7 @@
     <string name="import_stem_drums">Percussioni</string>
     <string name="import_stem_piano">Pianoforte</string>
     <string name="import_stem_brass">Fiati / Ottoni</string>
+    <string name="import_stem_winds_no_trombone">Senza trombone</string>
     <string name="import_send_short">Carica</string>
     <string name="import_mode_4stem">4 tracce</string>
     <string name="import_mode_2stem">2 tracce</string>

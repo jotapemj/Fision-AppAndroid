@@ -203,6 +203,9 @@ code from this repository.
   [MusGlyphs](https://www.notationcentral.com/product/musglyphs/): fonts. SIL Open Font License.
 - [Material Icons](https://fonts.google.com/icons): car icon of the feature
   grid. Apache 2.0.
+- [Trombone icon](https://www.flaticon.com/free-icon/trombone_7000403) by
+  Magnific from Flaticon, redrawn for the trombone stem. Flaticon License,
+  with attribution.
 
 **Demo song and screenshots**
 

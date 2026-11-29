@@ -187,6 +187,14 @@ public class LicenseCatalog {
                 "MusGlyphs", "Dan Kreider",
                 "SIL OFL 1.1", "https://www.notationcentral.com/product/musglyphs/",
                 "Copyright (c) Dan Kreider, 2021\n\n" + LIC_OFL));
+        ENTRIES.add(new LicenseEntry(
+                "Trombone stem icon", "Magnific (Flaticon)",
+                "Flaticon License", "https://www.flaticon.com/free-icon/trombone_7000403",
+                "Trombone icon by Magnific from Flaticon\n" +
+                "(https://www.flaticon.com/free-icon/trombone_7000403), redrawn\n" +
+                "as a white silhouette with the outline gaps closed.\n\n" +
+                "Free for personal and commercial use with attribution:\n" +
+                "https://www.flaticon.com/legal"));
     }
 
     public static List<LicenseEntry> all() { return ENTRIES; }

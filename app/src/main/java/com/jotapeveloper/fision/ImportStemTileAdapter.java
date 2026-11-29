@@ -34,6 +34,8 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
         int restNameResource();
         boolean isVocalsSplit();
         boolean isDrumsSplit();
+        /** Note shown under the stem name, or 0 for none. */
+        int hintResource(String stem);
         void onTileTapped(String stem);
         /** A variant half was tapped: split = right half. */
         void onVariantTapped(String stem, boolean split);
@@ -44,6 +46,8 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
         final ImageView icon;
         final View diag;
         final TextView title;
+        final TextView hint;
+        final View hintRow;
         final View variantRow;
         final TextView variantA, variantB;
         final View ring;
@@ -53,6 +57,8 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
             icon       = itemView.findViewById(R.id.iv_import_stem_icon);
             diag       = itemView.findViewById(R.id.v_import_stem_diag);
             title      = itemView.findViewById(R.id.tv_import_stem_title);
+            hint       = itemView.findViewById(R.id.tv_import_stem_hint);
+            hintRow    = itemView.findViewById(R.id.ll_import_stem_hint);
             variantRow = itemView.findViewById(R.id.ll_import_stem_variant);
             variantA   = itemView.findViewById(R.id.tv_import_stem_variantA);
             variantB   = itemView.findViewById(R.id.tv_import_stem_variantB);
@@ -104,6 +110,9 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
         h.card.setAlpha(sel ? 1f : 0.45f);
 
         h.title.setText(nameRes);
+        int hintRes = host.hintResource(stem);
+        if (hintRes != 0) h.hint.setText(hintRes);
+        h.hintRow.setVisibility(hintRes != 0 ? View.VISIBLE : View.GONE);
         h.variantRow.setVisibility(hasVariant ? View.VISIBLE : View.GONE);
         if (hasVariant) {
             h.variantA.setText(variantLabel(stem, false));
@@ -199,7 +208,8 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
             case "drums":  return R.string.import_stem_drums;
             case "piano":  return R.string.import_stem_piano;
             case "winds":  return R.string.import_stem_brass;
-            default:       return R.string.title_other;
+            case "trombone": return R.string.title_trombone;
+            default:      return R.string.title_other;
         }
     }
 }

@@ -137,6 +137,7 @@
     <string name="title_guitar">Gitarre</string>
     <string name="title_piano">Klavier</string>
     <string name="title_winds">Bläser</string>
+    <string name="title_trombone">Posaune</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -297,6 +298,7 @@
     <string name="import_stem_drums">Percussion</string>
     <string name="import_stem_piano">Klavier</string>
     <string name="import_stem_brass">Holz- / Blechbläser</string>
+    <string name="import_stem_winds_no_trombone">Ohne Posaune</string>
     <string name="import_send_short">Hochladen</string>
     <string name="import_mode_4stem">4 Stems</string>
     <string name="import_mode_2stem">2 Stems</string>

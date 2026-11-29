@@ -154,6 +154,7 @@
     <string name="title_guitar">Guitarra</string>
     <string name="title_piano">Piano</string>
     <string name="title_winds">Vientos</string>
+    <string name="title_trombone">Trombón</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -330,6 +331,7 @@
     <string name="import_stem_drums">Percusión</string>
     <string name="import_stem_piano">Piano</string>
     <string name="import_stem_brass">Vientos / Metales</string>
+    <string name="import_stem_winds_no_trombone">Sin trombón</string>
     <string name="import_send_short">Subir</string>
     <string name="import_mode_4stem">4 stems</string>
     <string name="import_mode_2stem">2 stems</string>
