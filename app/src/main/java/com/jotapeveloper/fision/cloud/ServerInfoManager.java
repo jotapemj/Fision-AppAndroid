@@ -128,6 +128,9 @@ public class ServerInfoManager {
     /** The server separates the trombone on its own (server 3.2.0). */
     public boolean supportsTrombone() { return isAtLeast(3, 2, 0); }
 
+    /** The server separates bowed strings on their own (server 3.3.0). */
+    public boolean supportsStrings() { return isAtLeast(3, 3, 0); }
+
     /** Free VRAM at the last fetch, in MB; -1 when unknown (server before 1.4.0). */
     public int getVramFreeMb() { return prefs.getInt(KEY_VRAM_FREE_MB, -1); }
     /** Minimum free VRAM the server needs for a GPU job, in MB; -1 when unknown. */

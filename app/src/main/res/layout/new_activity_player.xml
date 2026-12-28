@@ -471,6 +471,43 @@
 
     </LinearLayout>
 
+    <!-- A newer version of the open song was downloaded: a tap loads it.
+         Sits on the BPM row, above the progress bar, covering no control. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_songUpdate"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginStart="120dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="215dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/noto_sans_regular"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:letterSpacing="0"
+        android:maxLines="1"
+        android:minHeight="0dp"
+        android:paddingStart="12dp"
+        android:paddingTop="0dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="0dp"
+        android:text="@string/song_update_pill"
+        android:textAllCaps="false"
+        android:textColor="@color/AppWhite"
+        android:textSize="12.5sp"
+        android:visibility="gone"
+        app:backgroundTint="?attr/colorPrimary"
+        app:cornerRadius="16dp"
+        app:icon="@drawable/ic_reprocess"
+        app:iconPadding="6dp"
+        app:iconSize="16dp"
+        app:iconTint="@color/AppWhite"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintStart_toStartOf="parent" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Right side drawer with player options -->

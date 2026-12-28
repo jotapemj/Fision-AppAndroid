@@ -155,6 +155,7 @@
     <string name="title_piano">Piano</string>
     <string name="title_winds">Vientos</string>
     <string name="title_trombone">Trombón</string>
+    <string name="title_strings">Cuerdas</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -435,6 +436,7 @@
     <string name="chord_diagram_ukulele">Ukelele</string>
     <string name="chord_diagram_zone_open">Abierta</string>
     <string name="chord_diagram_zone_auto">Auto</string>
+    <string name="chord_capo">Cejilla %d</string>
     <string name="chord_diagram_bass">Bajo: %1$s</string>
     <string name="chord_mode_diagrams">Diagramas de acordes</string>
     <string name="chord_mode_carousel">Mostrar/ocultar acordes</string>
@@ -534,6 +536,7 @@
     <string name="cloud_delete_busy">La canción sigue procesándose. Inténtalo luego</string>
     <string name="login_warn_cleartext">Conexión sin cifrar: la contraseña y las canciones viajan legibles. Usa HTTPS o Tailscale</string>
     <string name="cloud_state_reprocess_failed">Falló el reproceso</string>
+    <string name="song_update_pill">Versión nueva: actualizar</string>
     <string name="song_option_retry_job">Reintentar procesado</string>
     <string name="err_song_missing_files">No se pudo abrir la canción: faltan archivos</string>
     <string name="notif_channel_downloads">Descargas</string>

@@ -209,6 +209,7 @@ public class ImportStemTileAdapter extends RecyclerView.Adapter<ImportStemTileAd
             case "piano":  return R.string.import_stem_piano;
             case "winds":  return R.string.import_stem_brass;
             case "trombone": return R.string.title_trombone;
+            case "strings":  return R.string.title_strings;
             default:      return R.string.title_other;
         }
     }

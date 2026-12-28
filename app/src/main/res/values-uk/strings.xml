@@ -143,6 +143,7 @@
     <string name="title_piano">Піаніно</string>
     <string name="title_winds">Духові</string>
     <string name="title_trombone">Тромбон</string>
+    <string name="title_strings">Струнні</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Соло</string>
@@ -416,6 +417,7 @@
     <string name="chord_diagram_ukulele">Укулеле</string>
     <string name="chord_diagram_zone_open">Відкриті</string>
     <string name="chord_diagram_zone_auto">Авто</string>
+    <string name="chord_capo">Капо %d</string>
     <string name="chord_diagram_bass">Бас: %1$s</string>
     <string name="chord_mode_diagrams">Діаграми акордів</string>
     <string name="chord_mode_carousel">Показати/сховати акорди</string>
@@ -519,6 +521,7 @@
     <string name="cloud_delete_busy">Пісня ще обробляється. Спробуйте пізніше</string>
     <string name="login_warn_cleartext">Незашифроване з’єднання: пароль і пісні передаються відкрито. Використовуйте HTTPS або Tailscale</string>
     <string name="cloud_state_reprocess_failed">Повторна обробка не вдалася</string>
+    <string name="song_update_pill">Нова версія: оновити</string>
     <string name="song_option_retry_job">Повторити обробку</string>
     <string name="err_song_missing_files">Не вдалося відкрити пісню: бракує файлів</string>
     <string name="notif_channel_downloads">Завантаження</string>

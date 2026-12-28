@@ -109,4 +109,8 @@ public class db_SongParameters {
     // === v9: chord names drawn above the lyrics (lyrics view toggle). ===
     @ColumnInfo(name = "Chords on lyrics", defaultValue = "0")
     public boolean chordsOnLyrics;
+
+    // === v10: capo fret; fretted instruments show chords as shapes. ===
+    @ColumnInfo(name = "Capo fret", defaultValue = "0")
+    public int capoFret;
 }

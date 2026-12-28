@@ -138,6 +138,7 @@
     <string name="title_piano">Pianoforte</string>
     <string name="title_winds">Fiati</string>
     <string name="title_trombone">Trombone</string>
+    <string name="title_strings">Archi</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -405,6 +406,7 @@
     <string name="chord_diagram_ukulele">Ukulele</string>
     <string name="chord_diagram_zone_open">Aperto</string>
     <string name="chord_diagram_zone_auto">Auto</string>
+    <string name="chord_capo">Capo %d</string>
     <string name="chord_diagram_bass">Basso: %1$s</string>
     <string name="chord_mode_diagrams">Diagrammi degli accordi</string>
     <string name="chord_mode_carousel">Mostra/nascondi accordi</string>
@@ -504,6 +506,7 @@
     <string name="cloud_delete_busy">Il brano è ancora in elaborazione. Riprova più tardi</string>
     <string name="login_warn_cleartext">Connessione non cifrata: password e brani viaggiano in chiaro. Usa HTTPS o Tailscale</string>
     <string name="cloud_state_reprocess_failed">Rielaborazione non riuscita</string>
+    <string name="song_update_pill">Nuova versione: aggiorna</string>
     <string name="song_option_retry_job">Riprova l’elaborazione</string>
     <string name="err_song_missing_files">Impossibile aprire il brano: mancano dei file</string>
     <string name="notif_channel_downloads">Download</string>

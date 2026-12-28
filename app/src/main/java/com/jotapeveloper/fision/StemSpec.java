@@ -13,7 +13,7 @@ public class StemSpec {
     // Display order in the player
     public static final String[] ORDER = {
             "vocals", "vocals2", "bass", "drums",
-            "other", "instrumental", "piano", "guitar", "winds", "trombone",
+            "other", "instrumental", "piano", "guitar", "winds", "trombone", "strings",
             "perc", "kick", "snare", "toms", "hh", "ride", "crash"
     };
 
@@ -31,7 +31,7 @@ public class StemSpec {
     // Stems that receive pitch shifting (melodic instruments)
     private static final Set<String> PITCHED = new HashSet<>(Arrays.asList(
             "vocals", "vocals2", "bass", "other", "instrumental", "piano", "guitar", "winds",
-            "trombone"
+            "trombone", "strings"
     ));
 
     public static boolean isKnown(String stem)   { return KNOWN.contains(stem); }
@@ -57,6 +57,7 @@ public class StemSpec {
             case "piano":        return R.string.title_piano;
             case "winds":        return R.string.title_winds;
             case "trombone":     return R.string.title_trombone;
+            case "strings":      return R.string.title_strings;
             case "kick":         return R.string.title_kick;
             case "snare":        return R.string.title_snare;
             case "hh":           return R.string.title_hh;
@@ -81,6 +82,7 @@ public class StemSpec {
             case "guitar":       return "GTR";
             case "winds":        return "WND";
             case "trombone":     return "TBN";
+            case "strings":      return "STR";
             case "kick":         return "KCK";
             case "snare":        return "SNR";
             case "toms":         return "TMS";
@@ -111,6 +113,7 @@ public class StemSpec {
             case "guitar":       return R.raw.ic_guitar;
             case "winds":        return R.raw.ic_winds;
             case "trombone":     return R.raw.ic_trombone;
+            case "strings":      return R.raw.ic_strings;
             case "kick":         return R.raw.ic_kick;
             case "snare":        return R.raw.ic_snare;
             case "toms":         return R.raw.ic_toms;

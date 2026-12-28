@@ -138,6 +138,7 @@
     <string name="title_piano">Фортепиано</string>
     <string name="title_winds">Духовые</string>
     <string name="title_trombone">Тромбон</string>
+    <string name="title_strings">Струнные</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Соло</string>
@@ -406,6 +407,7 @@
     <string name="chord_diagram_ukulele">Укулеле</string>
     <string name="chord_diagram_zone_open">Открытая</string>
     <string name="chord_diagram_zone_auto">Авто</string>
+    <string name="chord_capo">Капо %d</string>
     <string name="chord_diagram_bass">Бас: %1$s</string>
     <string name="chord_mode_diagrams">Схемы аккордов</string>
     <string name="chord_mode_carousel">Показать/скрыть аккорды</string>
@@ -509,6 +511,7 @@
     <string name="cloud_delete_busy">Песня ещё обрабатывается. Попробуйте позже</string>
     <string name="login_warn_cleartext">Незашифрованное соединение: пароль и песни передаются открыто. Используйте HTTPS или Tailscale</string>
     <string name="cloud_state_reprocess_failed">Повторная обработка не удалась</string>
+    <string name="song_update_pill">Новая версия: обновить</string>
     <string name="song_option_retry_job">Повторить обработку</string>
     <string name="err_song_missing_files">Не удалось открыть песню: не хватает файлов</string>
     <string name="notif_channel_downloads">Загрузки</string>

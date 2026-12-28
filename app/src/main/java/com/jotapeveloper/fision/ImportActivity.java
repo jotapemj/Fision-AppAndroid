@@ -72,11 +72,13 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
 
     /** Row order of every stem the screen knows. "winds" maps to the server key
      *  "brass"; "other" is the rest of the mix, not a server stem. "trombone"
-     *  is listed only when the server separates it (see syncTromboneTile). */
+     *  and "strings" are listed only when the server separates them (see
+     *  syncGatedTiles). */
     private static final List<String> ALL_TILE_STEMS =
-            Arrays.asList("vocals", "guitar", "bass", "drums", "piano", "trombone", "winds",
-                    ImportStemTileAdapter.REST_STEM);
+            Arrays.asList("vocals", "guitar", "bass", "drums", "piano", "trombone", "strings",
+                    "winds", ImportStemTileAdapter.REST_STEM);
     private static final String TROMBONE = "trombone";
+    private static final String STRINGS = "strings";
     /** Rows currently shown; also the stems sent in a custom config. */
     private final List<String> tileStems = new java.util.ArrayList<>(ALL_TILE_STEMS);
     /** Stems isolated by the classic 4-stem preset (besides the rest of the mix). */
@@ -175,9 +177,10 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
         rvStems.setLayoutManager(new LinearLayoutManager(this));
         // The default animator interpolates bounds on every rebind.
         rvStems.setItemAnimator(null);
-        if (!com.jotapeveloper.fision.cloud.ServerInfoManager.get(this).supportsTrombone()) {
-            tileStems.remove(TROMBONE);
-        }
+        com.jotapeveloper.fision.cloud.ServerInfoManager gateMgr =
+                com.jotapeveloper.fision.cloud.ServerInfoManager.get(this);
+        if (!gateMgr.supportsTrombone()) tileStems.remove(TROMBONE);
+        if (!gateMgr.supportsStrings()) tileStems.remove(STRINGS);
         tileAdapter = new ImportStemTileAdapter(tileStems, this);
         rvStems.setAdapter(tileAdapter);
 
@@ -289,27 +292,22 @@ public class ImportActivity extends AppCompatActivity implements ImportStemTileA
         if (gpuWarningBanner != null)
             gpuWarningBanner.setVisibility(ready && !mgr.hasGpu() ? View.VISIBLE : View.GONE);
         if (bSend != null) bSend.setEnabled(ready);
-        syncTromboneTile(mgr.supportsTrombone());
+        syncGatedTiles(mgr.supportsTrombone(), mgr.supportsStrings());
     }
 
-    /** Shows the trombone row only on servers that separate it. Older servers
-     *  never receive the "trombone" key: an unknown key would change the
-     *  config_json and miss the cache for songs already processed. */
-    private void syncTromboneTile(boolean supported) {
+    /** Shows the trombone and strings rows only on servers that separate
+     *  them. Older servers never receive those keys: an unknown key would
+     *  change the config_json and miss the cache for songs already processed. */
+    private void syncGatedTiles(boolean trombone, boolean strings) {
         if (tileAdapter == null) return;
-        int idx = tileStems.indexOf(TROMBONE);
-        if (supported && idx < 0) {
-            int at = tileStems.indexOf("winds");
-            if (at < 0) at = tileStems.size() - 1;
-            tileStems.add(at, TROMBONE);
-            tileAdapter.notifyItemInserted(at);
-            refreshSeparationUi();
-        } else if (!supported && idx >= 0) {
-            tileStems.remove(idx);
-            customSelected.remove(TROMBONE);
-            tileAdapter.notifyItemRemoved(idx);
-            refreshSeparationUi();
-        }
+        List<String> wanted = new java.util.ArrayList<>(ALL_TILE_STEMS);
+        if (!trombone) wanted.remove(TROMBONE);
+        if (!strings) wanted.remove(STRINGS);
+        if (wanted.equals(tileStems)) return;
+        customSelected.retainAll(wanted);
+        tileStems.clear();
+        tileStems.addAll(wanted);
+        tileAdapter.notifyDataSetChanged();
     }
 
     /** Configures the activity in reprocess mode: no picker, hero from the

@@ -138,6 +138,7 @@
     <string name="title_piano">钢琴</string>
     <string name="title_winds">管乐</string>
     <string name="title_trombone">长号</string>
+    <string name="title_strings">弦乐</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">独奏</string>
@@ -403,6 +404,7 @@
     <string name="chord_diagram_ukulele">尤克里里</string>
     <string name="chord_diagram_zone_open">开放</string>
     <string name="chord_diagram_zone_auto">自动</string>
+    <string name="chord_capo">变调夹 %d</string>
     <string name="chord_diagram_bass">低音：%1$s</string>
     <string name="chord_mode_diagrams">和弦图</string>
     <string name="chord_mode_carousel">显示/隐藏和弦</string>
@@ -494,6 +496,7 @@
     <string name="cloud_delete_busy">这首歌仍在处理中，请稍后再试</string>
     <string name="login_warn_cleartext">连接未加密：密码和歌曲以明文传输。请使用 HTTPS 或 Tailscale</string>
     <string name="cloud_state_reprocess_failed">重新处理失败</string>
+    <string name="song_update_pill">新版本：更新</string>
     <string name="song_option_retry_job">重试处理</string>
     <string name="err_song_missing_files">无法打开歌曲：缺少文件</string>
     <string name="notif_channel_downloads">下载</string>

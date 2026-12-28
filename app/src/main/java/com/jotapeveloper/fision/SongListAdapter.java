@@ -218,22 +218,29 @@ public class SongListAdapter extends RecyclerView.Adapter<SongListAdapter.ViewHo
     private String computeSubtitle(SongListData item) {
         CloudItem c = item.cloud;
         if (isLocked(c)) return context.getString(R.string.cloud_state_locked);
-        if (c != null) {
-            switch (c.state) {
-                case QUEUED:
-                    return c.queuePosition > 0
-                            ? context.getString(R.string.cloud_state_queued_pos, c.queuePosition)
-                            : context.getString(R.string.cloud_state_queued);
-                case RUNNING:     return context.getString(R.string.cloud_state_running);
-                case WAITING_GPU: return context.getString(R.string.cloud_state_waiting_gpu);
-                case DOWNLOADING: return context.getString(R.string.cloud_state_downloading, c.downloadPct);
-                case ERROR:       return c.hasLocalCopy()
-                        ? context.getString(R.string.cloud_state_reprocess_failed)
-                        : CloudRepository.errorText(context, c.errorCode);
-                default: /* CLOUD_ONLY (the veil tells it), LOCAL_AND_CLOUD, LOCAL_ONLY: artist */ break;
-            }
-        }
+        String status = statusText(context, c);
+        if (status != null) return status;
         return item.getArtist() != null ? item.getArtist() : item.getSubtitle();
+    }
+
+    /** Live state of a song for the second line of its row (library and
+     *  playlists), or null when there is nothing to tell. */
+    @androidx.annotation.Nullable
+    static String statusText(Context context, @androidx.annotation.Nullable CloudItem c) {
+        if (c == null || c.state == null) return null;
+        switch (c.state) {
+            case QUEUED:
+                return c.queuePosition > 0
+                        ? context.getString(R.string.cloud_state_queued_pos, c.queuePosition)
+                        : context.getString(R.string.cloud_state_queued);
+            case RUNNING:     return context.getString(R.string.cloud_state_running);
+            case WAITING_GPU: return context.getString(R.string.cloud_state_waiting_gpu);
+            case DOWNLOADING: return context.getString(R.string.cloud_state_downloading, c.downloadPct);
+            case ERROR:       return c.hasLocalCopy()
+                    ? context.getString(R.string.cloud_state_reprocess_failed)
+                    : CloudRepository.errorText(context, c.errorCode);
+            default: /* CLOUD_ONLY (the veil tells it), LOCAL_AND_CLOUD, LOCAL_ONLY */ return null;
+        }
     }
 
     private void applyCloudOverlay(ViewHolder h, CloudItem c, boolean animate) {

@@ -66,6 +66,10 @@ public class PlaybackService extends MediaBrowserServiceCompat {
     private int    currentSongId = -1;
     private long   songDurationMs = 0;
     private boolean isPlaying = false;
+    // The audio stream of the current engine was started at least once.
+    private boolean engineStarted = false;
+    // elapsedRealtime when the files of the loaded song were read.
+    private long    songReadAtMs = 0;
     // A load that ends in play() is in progress (see loadAndPlay).
     private boolean startPending = false;
     // Metadata cached at load time (display title + artist + cover)
@@ -590,6 +594,14 @@ public class PlaybackService extends MediaBrowserServiceCompat {
         return currentSongPath != null && currentSongPath.equals(path);
     }
 
+    /** A newer version of the loaded song (reprocessed on the server) was
+     *  downloaded after its files were read: the engine still plays the
+     *  previous stems from memory until the song is loaded again. */
+    public boolean isSongOutdated() {
+        return isSongLoaded() && com.jotapeveloper.fision.cloud.CloudRepository.get(this)
+                .localCommitAt(currentSongName) > songReadAtMs;
+    }
+
     /** True while {@link #loadSongAsync} is decoding (engine is still null). */
     public boolean isLoading() { return loading; }
 
@@ -612,7 +624,7 @@ public class PlaybackService extends MediaBrowserServiceCompat {
                                boolean thenPlay, java.util.function.Consumer<Boolean> done) {
         // Any new load replaces the start intent of a previous one.
         startPending = thenPlay;
-        if (isCurrentSong(songPath) && engine != null) {
+        if (isCurrentSong(songPath) && engine != null && !isSongOutdated()) {
             currentSongName = songName;
             currentSongId   = songId;
             done.accept(true);
@@ -646,6 +658,8 @@ public class PlaybackService extends MediaBrowserServiceCompat {
         final java.util.Map<String, Integer> stems = new java.util.HashMap<>();
         int metronome = -1, metronomeHalf = -1, metronomeDouble = -1;
         String path;
+        /** elapsedRealtime when its files started being read. */
+        long readAtMs;
         SongMetadata metadata;
     }
 
@@ -657,6 +671,7 @@ public class PlaybackService extends MediaBrowserServiceCompat {
      */
     @androidx.annotation.Nullable
     private DecodedSong decodeSong(String songPath) {
+        final long readAtMs = android.os.SystemClock.elapsedRealtime();
         File folder = new File(songPath);
         if (!folder.isDirectory()) {
             Log.e(TAG, "Invalid song folder: " + songPath);
@@ -673,6 +688,7 @@ public class PlaybackService extends MediaBrowserServiceCompat {
         Log.i(TAG, "loadSong scanning " + files.length + " files in " + folder.getName());
 
         final DecodedSong song = new DecodedSong();
+        song.readAtMs = readAtMs;
         song.path = songPath;
         final AudioEngine engine = new AudioEngine();
         song.engine = engine;
@@ -782,6 +798,8 @@ public class PlaybackService extends MediaBrowserServiceCompat {
     /** Applies a decoded song to the service state (main thread). */
     private void commitSong(DecodedSong song, String songName, int songId) {
         engine = song.engine;
+        engineStarted = false;
+        songReadAtMs = song.readAtMs;
         // FX and solo never carry over to another song.
         stemFx.clear();
         soloStems.clear();
@@ -834,8 +852,11 @@ public class PlaybackService extends MediaBrowserServiceCompat {
             mediaSession.setActive(true);
         }
         registerNoisyReceiver();
-        if (engine.getCurrentPositionMs() == 0) engine.start();
-        else                                    engine.resume();
+        // A fresh engine needs start() even with a seek queued before the first
+        // play: the queued target is already reported as the position.
+        if (!engineStarted || engine.getCurrentPositionMs() == 0) engine.start();
+        else                                                      engine.resume();
+        engineStarted = true;
         isPlaying = true;
         startPending = false;
         startForegroundWithNotif(PlaybackStateCompat.STATE_PLAYING);

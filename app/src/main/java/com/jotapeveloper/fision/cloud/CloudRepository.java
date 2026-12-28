@@ -129,6 +129,8 @@ public class CloudRepository {
     public void removeChordsListener(ChordsListener l) { chordsListeners.remove(l); }
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final LinkedHashMap<String, CloudItem> items = new LinkedHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<String, Long> localCommits =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.ConcurrentHashMap<String, Long> cachedOrderTs =
             new java.util.concurrent.ConcurrentHashMap<>();
     private boolean reachable = false;
@@ -296,7 +298,42 @@ public class CloudRepository {
         return items.get(hash);
     }
 
+    /** True while a song is queued, being processed or downloading. */
+    public synchronized boolean hasInFlight() {
+        for (CloudItem it : items.values()) if (it.isInFlight()) return true;
+        return false;
+    }
+
+    /** elapsedRealtime of the last download committed for [hash] in this
+     *  process, 0 when none. */
+    public long localCommitAt(@Nullable String hash) {
+        Long v = hash != null ? localCommits.get(hash) : null;
+        return v != null ? v : 0L;
+    }
+
     // ---- polling on/off ------------------------------------------------
+    /** Screens that need the server state now. Main thread only. */
+    private final java.util.Set<Object> pollOwners =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /** Keeps the polling on until [owner] releases it. The next screen starts
+     *  before the previous one stops, so each one holds its own claim. */
+    public void acquirePolling(@NonNull Object owner) {
+        pollOwners.add(owner);
+        startPolling();
+    }
+
+    /** Drops the claim of [owner]; the last one stops the polling. */
+    public void releasePolling(@NonNull Object owner) {
+        if (pollOwners.remove(owner) && pollOwners.isEmpty()) stopPolling();
+    }
+
+    /** Polls for [owner] only while a song is in flight. */
+    public void pollWhileInFlight(@NonNull Object owner) {
+        if (!hasInFlight()) releasePolling(owner);
+        else if (!pollOwners.contains(owner)) acquirePolling(owner);
+    }
+
     public void startPolling() {
         if (polling) return;
         // Skip network work while the session is missing: local mode has nothing
@@ -386,6 +423,7 @@ public class CloudRepository {
         it.localFolderName = folderName;
         it.state = CloudItem.State.LOCAL_AND_CLOUD;
         it.downloadPct = 0;
+        localCommits.put(hash, android.os.SystemClock.elapsedRealtime());
         // The fresh ZIP already carries the current chords.
         if (it.serverUpdated != null) {
             prefs.edit().putString(KEY_CHORDS_TS_PREFIX + hash, it.serverUpdated).apply();
@@ -412,6 +450,10 @@ public class CloudRepository {
             items.put(r.hash, it);
         }
         it.submittedAt = System.currentTimeMillis();
+        // The position kept by an earlier local delete no longer applies: the
+        // server date decides.
+        it.stickyOrderTs = 0;
+        prefs.edit().remove(KEY_STICKY_PREFIX + "ts_" + r.hash).apply();
         if (displayName != null && !displayName.isEmpty()) it.displayName = displayName;
         if (artist != null && !artist.isEmpty()) it.artist = artist;
         if (coverPath != null) it.coverPath = coverPath;
@@ -561,7 +603,7 @@ public class CloudRepository {
                     return;
                 }
                 synchronized (CloudRepository.this) { items.remove(hash); }
-                clearStickyMetadata(hash);
+                forgetSong(hash);
                 notifyChanged();
                 // The server drops the song from every playlist: counts change.
                 PlaylistRepository.get(appCtx).sync();
@@ -1070,6 +1112,16 @@ public class CloudRepository {
                 .apply();
         //noinspection ResultOfMethodCallIgnored
         stickyCoverFile(hash).delete();
+    }
+
+    /** The song is gone for good (no local folder, not on the server): drops
+     *  its sticky data and order date, so adding it again places it as new. */
+    public void forgetSong(@NonNull String hash) {
+        clearStickyMetadata(hash);
+        synchronized (this) {
+            cachedOrderTs.remove(hash);
+            prefs.edit().remove(KEY_ORDER_TS_PREFIX + hash).apply();
+        }
     }
 
     /** Kept cover of a song with no local folder (import in progress or

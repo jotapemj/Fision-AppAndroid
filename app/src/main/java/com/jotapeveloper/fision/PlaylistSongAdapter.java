@@ -50,10 +50,19 @@ public class PlaylistSongAdapter extends RecyclerView.Adapter<PlaylistSongAdapte
     }
 
     public void submit(List<SongCatalog.Song> list) {
+        boolean sameSongs = list.size() == items.size();
+        for (int i = 0; sameSongs && i < list.size(); i++) {
+            sameSongs = list.get(i).hash.equals(items.get(i).hash);
+        }
         items.clear();
         items.addAll(list);
-        notifyDataSetChanged();
+        // Same songs: only their state changed. The payload keeps every row in
+        // its holder, so a running spinner does not restart on each poll.
+        if (sameSongs) notifyItemRangeChanged(0, items.size(), PAYLOAD_STATE);
+        else notifyDataSetChanged();
     }
+
+    private static final Object PAYLOAD_STATE = new Object();
 
     /** PICK: hashes currently checked (shared with the caller). */
     public void setChecked(@NonNull Set<String> checked) { this.checked = checked; }
@@ -99,15 +108,30 @@ public class PlaylistSongAdapter extends RecyclerView.Adapter<PlaylistSongAdapte
     public void onBindViewHolder(@NonNull Holder h, int position) {
         SongCatalog.Song s = items.get(position);
         h.title.setText(s.title);
-        boolean hasArtist = s.artist != null && !s.artist.isEmpty();
-        h.artist.setText(hasArtist ? s.artist : "");
-        h.artist.setVisibility(hasArtist ? View.VISIBLE : View.GONE);
+        boolean locked = !s.local && !com.jotapeveloper.fision.cloud.AuthManager
+                .get(h.itemView.getContext()).isLoggedIn();
+        // Second line: the live state (processing, downloading...) or the artist.
+        String status = locked ? null : SongListAdapter.statusText(h.itemView.getContext(), s.cloud);
+        String sub = status != null ? status : s.artist;
+        boolean hasSub = sub != null && !sub.isEmpty();
+        h.artist.setText(hasSub ? sub : "");
+        h.artist.setVisibility(hasSub ? View.VISIBLE : View.GONE);
         PlaylistCovers.loadSong(h.cover, s.coverPath, coverPx);
-        // Not downloaded: same grey veil as in the song list; downloading: the
-        // cover fills up with the wave instead.
-        boolean downloading = !s.local && s.cloud != null
+        // Same cover states as the song list. Processing (a reprocess of a
+        // downloaded song included): veil and spinner. Downloading: the cover
+        // fills up with the wave. Not downloaded: veil.
+        boolean processing = !locked && s.cloud != null && s.cloud.isProcessing();
+        boolean downloading = s.cloud != null
                 && s.cloud.state == com.jotapeveloper.fision.cloud.CloudItem.State.DOWNLOADING;
-        h.dim.setVisibility(s.local || downloading ? View.GONE : View.VISIBLE);
+        h.dim.setVisibility(processing || (!s.local && !downloading) ? View.VISIBLE : View.GONE);
+        h.spinner.setVisibility(processing ? View.VISIBLE : View.GONE);
+        if (processing) {
+            boolean waitingGpu = s.cloud.state
+                    == com.jotapeveloper.fision.cloud.CloudItem.State.WAITING_GPU;
+            h.spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(h.itemView.getContext(),
+                            waitingGpu ? R.color.gpu_waiting_spinner : R.color.AppWhite)));
+        }
         if (downloading) {
             // The cover bitmap may still be loading; a later rebind picks it up.
             android.graphics.drawable.Drawable cd = h.cover.getDrawable();
@@ -118,8 +142,6 @@ public class PlaylistSongAdapter extends RecyclerView.Adapter<PlaylistSongAdapte
         } else {
             h.wave.setVisibility(View.GONE);
         }
-        boolean locked = !s.local && !com.jotapeveloper.fision.cloud.AuthManager
-                .get(h.itemView.getContext()).isLoggedIn();
         h.lock.setVisibility(locked ? View.VISIBLE : View.GONE);
         // Ready on the server and not downloaded: the cloud says a tap downloads it.
         h.cloud.setVisibility(!locked && !s.local && s.cloud != null
@@ -176,11 +198,13 @@ public class PlaylistSongAdapter extends RecyclerView.Adapter<PlaylistSongAdapte
         final ImageView drag, cover;
         final View dim, lock, cloud;
         final CoverFillWaveView wave;
+        final android.widget.ProgressBar spinner;
         final TextView title, artist;
         final ImageButton action;
 
         Holder(View v) {
             super(v);
+            spinner = v.findViewById(R.id.pb_psCoverSpinner);
             wave = v.findViewById(R.id.v_psCoverWave);
             cloud = v.findViewById(R.id.iv_psCoverCloud);
             lock = v.findViewById(R.id.iv_psCoverLock);

@@ -2006,6 +2006,10 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
                         Toast.makeText(this, R.string.cloud_delete_busy, Toast.LENGTH_LONG).show());
             } else {
                 File target = new File(getSongFolder(), folderName);
+                // LOCAL_ONLY songs also carry a CloudItem, but the delete removes them
+                // for good: nothing of them is kept.
+                final boolean staysOnCloud = song.cloud != null
+                        && song.cloud.state != CloudItem.State.LOCAL_ONLY;
                 // When the song is also on the cloud, remember its current order date so
                 // after deletion the entry stays "sticky" at its position as CLOUD_ONLY.
                 long lm = SongOrder.timestamp(this, song.cloud, target);
@@ -2014,7 +2018,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
                 // deleting the folder: copies artcover.png to the hash's sticky cover
                 // and dumps displayTitle/artist into the CloudItem so the CLOUD_ONLY item
                 // keeps showing the same info it had while local.
-                if (song.cloud != null) preserveCloudMetadataFromLocal(target, song.cloud);
+                if (staysOnCloud) preserveCloudMetadataFromLocal(target, song.cloud);
                 // When the deleted song is the one playing in the mini-player, stop the
                 // service and clear the UI. Otherwise the mini-player offered "play" on a
                 // non-existent path.
@@ -2031,7 +2035,10 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
                 deleteRecursive(target);
                 deleteSongFromDb(folderName);
                 CloudRepository.get(this).onLocalDeleted(folderName);
-                if (song.cloud != null) {
+                if (!staysOnCloud) {
+                    // Added again later, it counts as a new song.
+                    CloudRepository.get(this).forgetSong(folderName);
+                } else {
                     song.cloud.stickyOrderTs = lm;
                     // Persist title/artist/cover/orderTs so they survive reboots
                     CloudRepository.get(this).saveStickyMetadata(
@@ -2341,7 +2348,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
 
         // Live server state
         CloudRepository.get(this).addListener(cloudListener);
-        CloudRepository.get(this).startPolling();
+        CloudRepository.get(this).acquirePolling(this);
         // Sliding session: a fresh TTL on every app start.
         AuthManager.get(this).refreshSessionOnce();
         AvatarManager.get(this).addListener(avatarListener);
@@ -2404,7 +2411,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
         shineRunning = false;
         if (addShine != null) addShine.stop();
         CloudRepository.get(this).removeListener(cloudListener);
-        CloudRepository.get(this).stopPolling();
+        CloudRepository.get(this).releasePolling(this);
         AvatarManager.get(this).removeListener(avatarListener);
         ServerInfoManager.get(this).removeListener(serverInfoListener);
         com.jotapeveloper.fision.cloud.PlaylistRepository.get(this).removeListener(playlistListener);

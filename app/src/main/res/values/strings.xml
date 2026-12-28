@@ -153,6 +153,7 @@
     <string name="title_piano">Piano</string>
     <string name="title_winds">Winds</string>
     <string name="title_trombone">Trombone</string>
+    <string name="title_strings">Strings</string>
 
     <!--- stem context menu -->
     <string name="stem_menu_solo">Solo</string>
@@ -435,6 +436,7 @@
     <string name="chord_diagram_ukulele">Ukulele</string>
     <string name="chord_diagram_zone_open">Open</string>
     <string name="chord_diagram_zone_auto">Auto</string>
+    <string name="chord_capo">Capo %d</string>
     <string name="chord_diagram_bass">Bass: %1$s</string>
     <string name="chord_mode_diagrams">Chord diagrams</string>
     <string name="chord_mode_carousel">Show/hide chords</string>
@@ -532,6 +534,7 @@
     <string name="cloud_delete_busy">The song is still processing. Try again later</string>
     <string name="login_warn_cleartext">Unencrypted connection: password and songs travel readable. Use HTTPS or Tailscale</string>
     <string name="cloud_state_reprocess_failed">Reprocess failed</string>
+    <string name="song_update_pill">New version: update</string>
     <string name="song_option_retry_job">Retry processing</string>
     <string name="err_song_missing_files">Could not open the song: files are missing</string>
     <string name="notif_channel_downloads">Downloads</string>

@@ -59,6 +59,8 @@ public final class ChordDiagramController {
     private final Context ctx;
     private final SlidingChipSelector instrumentSel;
     private final SlidingChipSelector zoneSel;
+    private final View fretRow;
+    private final CapoStepper capoStepper;
     private final ChordStageView stage;
     private final SharedPreferences prefs;
 
@@ -93,10 +95,30 @@ public final class ChordDiagramController {
     /** Diagrams / grid switch (the grid replaces the chord carousel). */
     public interface ViewModeListener { void onGridModeChanged(boolean grid); }
 
+    /** Capo fret picked by the user, or an instrument switch that turns the
+     *  capo on or off (only fretted instruments use it). */
+    public interface CapoListener {
+        void onCapoChanged(int fret);
+        void onCapoScopeChanged();
+    }
+
     @Nullable private SeekListener seekListener;
     @Nullable private ViewModeListener viewModeListener;
+    @Nullable private CapoListener capoListener;
 
     public void setSeekListener(@Nullable SeekListener l) { seekListener = l; }
+
+    public void setCapoListener(@Nullable CapoListener l) { capoListener = l; }
+
+    /** Shows the song's capo fret on the stepper (no callback). */
+    public void setCapo(int fret) { capoStepper.setFret(fret); }
+
+    /** True when the selected diagram instrument is fretted, so the capo
+     *  applies. Read from prefs, valid before the view is built. */
+    public static boolean capoApplies(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_INSTRUMENT, GUITAR) != PIANO;
+    }
 
     public void setViewModeListener(@Nullable ViewModeListener l) { viewModeListener = l; }
 
@@ -116,6 +138,11 @@ public final class ChordDiagramController {
         prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         instrumentSel = root.findViewById(R.id.sel_chordInstrument);
         zoneSel = root.findViewById(R.id.sel_chordZone);
+        fretRow = root.findViewById(R.id.ll_chordFretRow);
+        capoStepper = root.findViewById(R.id.capo_chordStepper);
+        capoStepper.setOnFretChangedListener(f -> {
+            if (capoListener != null) capoListener.onCapoChanged(f);
+        });
         stage = root.findViewById(R.id.stage_chordDiagram);
         stage.setOnSwipeListener(this::onSwipe);
 
@@ -129,9 +156,11 @@ public final class ChordDiagramController {
         instrumentSel.setSelected(instrument, false);
         zoneSel.setSelected(zone.ordinal(), false);
         instrumentSel.setOnSelectedListener(i -> {
+            boolean wasFretted = instrument != PIANO;
             instrument = i;
             prefs.edit().putInt(KEY_INSTRUMENT, i).apply();
             applyInstrument();
+            if (wasFretted != (i != PIANO) && capoListener != null) capoListener.onCapoScopeChanged();
         });
         zoneSel.setOnSelectedListener(i -> {
             zone = VoicingPicker.Zone.values()[i];
@@ -290,7 +319,8 @@ public final class ChordDiagramController {
 
     @Nullable private Typeface typeface;
 
-    /** Display transposition in semitones (Transpose with pitch). */
+    /** Display transposition in semitones (Transpose with pitch minus the
+     *  capo fret when it applies). */
     public void setShift(int semitones) {
         if (shift == semitones) return;
         shift = semitones;
@@ -361,11 +391,11 @@ public final class ChordDiagramController {
     }
 
     private void applyInstrument() {
-        zoneSel.animate().cancel();
+        fretRow.animate().cancel();
         boolean fretted = instrument != PIANO;
-        zoneSel.animate().alpha(fretted ? 1f : 0f).setDuration(200)
-                .withStartAction(() -> { if (fretted) zoneSel.setVisibility(View.VISIBLE); })
-                .withEndAction(() -> { if (!fretted) zoneSel.setVisibility(View.INVISIBLE); })
+        fretRow.animate().alpha(fretted ? 1f : 0f).setDuration(200)
+                .withStartAction(() -> { if (fretted) fretRow.setVisibility(View.VISIBLE); })
+                .withEndAction(() -> { if (!fretted) fretRow.setVisibility(View.INVISIBLE); })
                 .start();
         if (!fretted) {
             shapes = null;

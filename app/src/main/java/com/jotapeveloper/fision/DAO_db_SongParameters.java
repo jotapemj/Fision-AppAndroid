@@ -83,6 +83,9 @@ public interface DAO_db_SongParameters {
     @Query("UPDATE songParameters SET `Chords on lyrics` = :on WHERE `Song ID` = :songId")
     void updateChordsOnLyrics(int songId, boolean on);
 
+    @Query("UPDATE songParameters SET `Capo fret` = :fret WHERE `Song ID` = :songId")
+    void updateCapoFret(int songId, int fret);
+
     // === v5 ===
     @Query("UPDATE songParameters SET `Metronome half variant` = :variant WHERE `Song ID` = :songId")
     void updateMetronomeHalfVariant(int songId, int variant);

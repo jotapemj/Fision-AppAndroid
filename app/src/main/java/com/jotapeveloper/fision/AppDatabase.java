@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {db_settings.class, db_SongParameters.class, db_Playlist.class}, version = 9)
+@Database(entities = {db_settings.class, db_SongParameters.class, db_Playlist.class}, version = 10)
 public abstract class AppDatabase extends RoomDatabase {
 
     // Static field for the singleton database instance
@@ -80,6 +80,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** v9 → v10: per-song capo fret (chords shown as shapes). */
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE songParameters ADD COLUMN `Capo fret` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     // Static method to obtain the database instance
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -87,7 +95,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "app_database")  // database name
-                            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                             .fallbackToDestructiveMigration()  // fallback if explicit migration fails
                             .build();
                 }

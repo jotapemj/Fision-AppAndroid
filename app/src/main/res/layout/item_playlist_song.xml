@@ -57,6 +57,15 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
+        <!-- Queued or being processed on the server -->
+        <ProgressBar
+            android:id="@+id/pb_psCoverSpinner"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/AppWhite"
+            android:visibility="gone" />
+
         <!-- On the server, not downloaded: a tap downloads it -->
         <ImageView
             android:id="@+id/iv_psCoverCloud"

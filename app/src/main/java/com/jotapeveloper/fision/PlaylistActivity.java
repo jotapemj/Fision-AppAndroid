@@ -42,7 +42,10 @@ public class PlaylistActivity extends AppCompatActivity {
 
     private final PlaylistRepository.Listener repoListener = this::render;
     private final CloudRepository.Listener cloudListener = new CloudRepository.Listener() {
-        @Override public void onCloudChanged() { render(); }
+        @Override public void onCloudChanged() {
+            CloudRepository.get(PlaylistActivity.this).pollWhileInFlight(PlaylistActivity.this);
+            render();
+        }
         @Override public void onConnectivityChanged(boolean reachable) { render(); }
     };
 
@@ -90,6 +93,7 @@ public class PlaylistActivity extends AppCompatActivity {
         PlaylistRepository repo = PlaylistRepository.get(this);
         repo.addListener(repoListener);
         CloudRepository.get(this).addListener(cloudListener);
+        CloudRepository.get(this).pollWhileInFlight(this);
         miniPlayer.onStart();
         render();
         // Fresh copy from the server; a 404 means it was deleted elsewhere.
@@ -108,6 +112,7 @@ public class PlaylistActivity extends AppCompatActivity {
         super.onStop();
         PlaylistRepository.get(this).removeListener(repoListener);
         CloudRepository.get(this).removeListener(cloudListener);
+        CloudRepository.get(this).releasePolling(this);
         miniPlayer.onStop();
     }
 

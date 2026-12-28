@@ -106,6 +106,8 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
     private boolean chordsBasicMode = false;
     // Per-song: chord names drawn above the lyrics (Room v9).
     private boolean chordsOnLyrics = false;
+    /** Capo fret of the song (per song, Room v10); fretted instruments only. */
+    private int capoFret = 0;
     // True when chords_basic.txt exists in the song folder. When missing, the drawer
     // option is disabled and advanced is forced (previous behavior).
     private boolean hasBasicChordsFile = false;
@@ -381,6 +383,11 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         resyncOnNextTick = true;
         startProgressTimer(0);
         resyncWithServiceSong();
+        com.jotapeveloper.fision.cloud.CloudRepository cloud =
+                com.jotapeveloper.fision.cloud.CloudRepository.get(this);
+        cloud.addListener(cloudListener);
+        cloud.pollWhileInFlight(this);
+        refreshSongUpdatePill();
         // Pick up an accent change performed while the player was in the
         // background; recreate re-inflates layouts with the new palette.
         com.jotapeveloper.fision.design.AccentColorManager.get(this)
@@ -502,6 +509,8 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             chordsActive       = parameters.chordsActive;
             chordsBasicMode    = parameters.chordsBasicMode;
             chordsOnLyrics     = parameters.chordsOnLyrics;
+            capoFret           = Math.max(0, Math.min(
+                    com.jotapeveloper.fision.chords.CapoStepper.MAX_FRET, parameters.capoFret));
             metronomeEnabled   = parameters.metronomeActive;
             selectedMetronome  = parameters.selectedMetronome;
             metronomeVol       = parameters.metronomeVol;
@@ -544,6 +553,7 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             chordsActive         = true;
             chordsBasicMode      = false;
             chordsOnLyrics       = false;
+            capoFret             = 0;
             metronomeEnabled     = false;
             selectedMetronome    = 1;
             metronomeVol         = 100;
@@ -700,6 +710,13 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             }
         }
 
+        // Updated song: back to where it was, before the curtain lifts.
+        if (updateResumeMs >= 0) {
+            int resumeMs = updateResumeMs;
+            updateResumeMs = -1;
+            seekToMs(resumeMs);
+        }
+
         // The player is fully loaded. Behind the loading curtain (open or song
         // change) it closes its ring and lifts once the colors are in;
         // autoplay and the slider animation start as it lifts, so they are seen.
@@ -709,6 +726,7 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
     /** Autoplay and stem slider animation: the moment the loaded player shows. */
     private void startPlayerReveal() {
         if (isDestroyed || playbackService == null) return;
+        refreshSongUpdatePill();
         java.util.List<String> order = playbackService.getStemOrder();
 
         // Now it is safe to start. The engine already has the correct volumes.
@@ -2241,20 +2259,33 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         return playbackService != null ? playbackService.getCurrentSongName() : "Export";
     }
 
-    /** Computes the semitone shift from the selected pitch and the switch. */
+    /** Computes the semitone shift from the selected pitch and the switch,
+     *  minus the capo fret when a fretted instrument is selected (chords
+     *  are then shown as shapes). */
     private int currentDisplayShift() {
-        if (!transpositionAffectsChords) return 0;
+        int capo = com.jotapeveloper.fision.chords.ChordDiagramController.capoApplies(this)
+                ? capoFret : 0;
+        if (!transpositionAffectsChords) return -capo;
         // numberPickerData.PITCH_VALUES indexes signed semitone cents; used directly
         try {
             float st = Float.parseFloat(numberPickerData.PITCH_VALUES[selectedPitch - 1]);
-            return Math.round(st);
+            return Math.round(st) - capo;
         } catch (Exception e) {
-            return 0;
+            return -capo;
         }
+    }
+
+    /** Capo fret picked on the chord diagram view. */
+    private void onCapoChanged(int fret) {
+        if (fret == capoFret) return;
+        capoFret = fret;
+        updateDB("capoFret", fret);
+        applyDisplayShiftToAdapter();
     }
 
     /** Reapplies the display shift to the adapter (after pitch or switch change). */
     private void applyDisplayShiftToAdapter() {
+        if (chordDiagrams != null) chordDiagrams.setCapo(capoFret);
         if (beatAdapter != null) beatAdapter.setSemitonesShift(currentDisplayShift());
         if (chordDiagrams != null) chordDiagrams.setShift(currentDisplayShift());
         syncLyricsChords();
@@ -2560,12 +2591,61 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         });
     }
 
+    // Song reprocessed on the server while open here: the new version downloads
+    // by itself and a pill offers to load it, keeping the position.
+    /** Position to restore once the new version is loaded, -1 = none. */
+    private int updateResumeMs = -1;
+    /** The song was paused when its update was requested: it stays paused. */
+    private boolean updateStaysPaused = false;
+    private boolean songUpdateShown = false;
+
+    private final com.jotapeveloper.fision.cloud.CloudRepository.Listener cloudListener = () -> {
+        com.jotapeveloper.fision.cloud.CloudRepository.get(this).pollWhileInFlight(this);
+        refreshSongUpdatePill();
+    };
+
+    /** Shows the update pill while the service plays an older version of this
+     *  song than the one on disk. */
+    private void refreshSongUpdatePill() {
+        MaterialButton pill = findViewById(R.id.b_songUpdate);
+        if (pill == null) return;
+        boolean show = loadingCurtain == null && playbackService != null && SongFolder != null
+                && playbackService.isCurrentSong(SongFolder.getAbsolutePath())
+                && playbackService.isSongOutdated();
+        if (show == songUpdateShown) return;
+        songUpdateShown = show;
+        pill.animate().cancel();
+        float slide = dpToPx(10f);
+        if (show) {
+            pill.setBackgroundTintList(ColorStateList.valueOf(accent()));
+            pill.setOnClickListener(v -> {
+                if (loadingCurtain == null && SongFolder != null) switchToSong(SongFolder);
+                refreshSongUpdatePill();
+            });
+            pill.setAlpha(0f);
+            pill.setTranslationY(slide);
+            pill.setVisibility(View.VISIBLE);
+            pill.animate().alpha(1f).translationY(0f).setDuration(220).withEndAction(null).start();
+        } else {
+            pill.setOnClickListener(null);
+            pill.animate().alpha(0f).translationY(slide).setDuration(150)
+                    .withEndAction(() -> pill.setVisibility(View.GONE)).start();
+        }
+    }
+
     /** Switches to a song within the current Activity: reloads files, recyclerviews,
      *  state, and triggers autoplay. The saved volumes are applied via
      *  readDataBase → updateUI (synchronous) → autoplayPending → performClick. */
     private void switchToSongNow(File newFolder) {
         if (playbackService == null || newFolder == null) return;
         curtainResolves = true;               // a real load: the curtain resolves
+
+        // Same song, newer version on disk: position and transport carry over.
+        boolean update = newFolder.equals(SongFolder)
+                && playbackService.isCurrentSong(newFolder.getAbsolutePath())
+                && playbackService.isSongOutdated();
+        updateResumeMs = update ? (int) playbackService.getCurrentPositionMs() : -1;
+        updateStaysPaused = update && !playbackService.isPlaying();
 
         // 1) Stop timer to avoid callbacks with mixed state
         stopProgressTimer();
@@ -2667,7 +2747,8 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             applyPlayIcon(!paused, false);
             if (!paused) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
-            autoplayPending = true;
+            autoplayPending = !updateStaysPaused;
+            updateStaysPaused = false;
         }
 
         // 9) Read DB async → updateUI triggers autoplay with the correct volumes
@@ -4423,6 +4504,10 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         // queue, so the click keeps sounding in sync with the song.
         uiStarted = false;
         cancelProgressTimer();
+        com.jotapeveloper.fision.cloud.CloudRepository cloud =
+                com.jotapeveloper.fision.cloud.CloudRepository.get(this);
+        cloud.removeListener(cloudListener);
+        cloud.releasePolling(this);
     }
 
     protected void onRestart() {
@@ -4530,6 +4615,10 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
 
                 case "chordsOnLyrics":
                     db.DAO_db_SongParameters().updateChordsOnLyrics(SongId, value == 1);
+                    break;
+
+                case "capoFret":
+                    db.DAO_db_SongParameters().updateCapoFret(SongId, value);
                     break;
 
                 case "metronomeHalfVariant":
@@ -7733,6 +7822,8 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             if (metronomeDoubleTrack >= 0) engine.setTempo(metronomeDoubleTrack, 1f);
         }
         if (b_pitch != null) b_pitch.setIconTint(ColorStateList.valueOf(Color.rgb(255, 255, 255)));
+        // Capo off.
+        if (capoFret != 0) { capoFret = 0; updateDB("capoFret", 0); }
         applyDisplayShiftToAdapter();
 
         // Chords: shown, advanced mode.
@@ -8280,7 +8371,17 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
             // Swipe on the stage / tap on the grid jumps the song there.
             chordDiagrams.setSeekListener(this::seekToBeat);
             chordDiagrams.setViewModeListener(this::onChordGridModeChanged);
+            chordDiagrams.setCapoListener(
+                    new com.jotapeveloper.fision.chords.ChordDiagramController.CapoListener() {
+                        @Override public void onCapoChanged(int fret) {
+                            PlayerActivity.this.onCapoChanged(fret);
+                        }
+                        @Override public void onCapoScopeChanged() {
+                            applyDisplayShiftToAdapter();
+                        }
+                    });
         }
+        chordDiagrams.setCapo(capoFret);
         chordDiagrams.setNotation(latinNotation, preferFlat, chordTypeface());
         chordDiagrams.setShift(currentDisplayShift());
         chordDiagrams.setCells(beatCells);

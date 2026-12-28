@@ -66,6 +66,7 @@ https://github.com/user-attachments/assets/fb8d2289-e46d-4a26-9af3-b5bbab4d9315
 * **Playlists** stored on your server, playable offline.
 * **Chord notation** in American or Latin, with sharps or flats, transposed with the pitch.
 * **Chords over the lyrics** and a **chord grid** of the whole song.
+* **Capo** for guitar and ukulele chord diagrams, saved per song.
 * **Background animation** with optional haptics on tempo.
 * **Share song to Fision** compatible.
 * **Local mode** to play song folders without a server.
