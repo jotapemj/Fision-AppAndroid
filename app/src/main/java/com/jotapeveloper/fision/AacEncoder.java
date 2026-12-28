@@ -61,6 +61,7 @@ public class AacEncoder {
         long presentationUs = 0;
         long totalUs = (long) pcm16.length * 1_000_000L / Math.max(1, sampleRate * channels);
         int pcmIdx = 0;
+        int lastPct = -1;
         boolean inputDone = false;
         boolean outputDone = false;
 
@@ -69,59 +70,68 @@ public class AacEncoder {
                 if (cancel != null && cancel.isCancelled()) {
                     throw new IOException("Cancelled");
                 }
-                if (!inputDone) {
-                    int inIdx = codec.dequeueInputBuffer(10_000);
-                    if (inIdx >= 0) {
-                        ByteBuffer ib = codec.getInputBuffer(inIdx);
-                        if (ib == null) continue;
-                        ib.clear();
-                        int cap = ib.remaining();
-                        int samplesAvail = pcm16.length - pcmIdx;
-                        int samplesToCopy = Math.min(samplesAvail, cap / 2);
-                        ByteBuffer tmp = ib.order(ByteOrder.LITTLE_ENDIAN);
-                        for (int i = 0; i < samplesToCopy; i++) {
-                            tmp.putShort(pcm16[pcmIdx + i]);
-                        }
-                        pcmIdx += samplesToCopy;
-                        int flag = 0;
-                        if (samplesToCopy == 0) {
-                            flag = MediaCodec.BUFFER_FLAG_END_OF_STREAM;
-                            inputDone = true;
-                        }
-                        codec.queueInputBuffer(inIdx, 0, samplesToCopy * 2, presentationUs, flag);
-                        presentationUs = (long) pcmIdx * 1_000_000L / Math.max(1, sampleRate * channels);
-                        if (progress != null && totalUs > 0) {
-                            progress.onProgress((int) (presentationUs * 100 / totalUs));
+
+                // Fill every free input buffer without waiting.
+                boolean fed = false;
+                while (!inputDone) {
+                    int inIdx = codec.dequeueInputBuffer(0);
+                    if (inIdx < 0) break;
+                    ByteBuffer ib = codec.getInputBuffer(inIdx);
+                    if (ib == null) throw new IOException("Encoder input buffer unavailable");
+                    ib.clear();
+                    int samplesToCopy = Math.min(pcm16.length - pcmIdx, ib.remaining() / 2);
+                    ib.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcm16, pcmIdx, samplesToCopy);
+                    pcmIdx += samplesToCopy;
+                    int flag = 0;
+                    if (samplesToCopy == 0) {
+                        flag = MediaCodec.BUFFER_FLAG_END_OF_STREAM;
+                        inputDone = true;
+                    }
+                    codec.queueInputBuffer(inIdx, 0, samplesToCopy * 2, presentationUs, flag);
+                    fed = true;
+                    presentationUs = (long) pcmIdx * 1_000_000L / Math.max(1, sampleRate * channels);
+                    if (progress != null && totalUs > 0) {
+                        int pct = (int) (presentationUs * 100 / totalUs);
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            progress.onProgress(pct);
                         }
                     }
                 }
 
-                int outIdx = codec.dequeueOutputBuffer(info, 10_000);
-                if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    if (muxer != null) {
-                        muxerTrack   = muxer.addTrack(codec.getOutputFormat());
-                        muxer.start();
-                        muxerStarted = true;
-                    }
-                } else if (outIdx >= 0) {
-                    ByteBuffer ob = codec.getOutputBuffer(outIdx);
-                    if (ob != null && info.size > 0) {
-                        ob.position(info.offset);
-                        ob.limit(info.offset + info.size);
-                        if (adts) {
-                            byte[] hdr = makeAdtsHeader(info.size + 7, sampleRate, channels);
-                            adtsOut.write(hdr);
-                            byte[] payload = new byte[info.size];
-                            ob.get(payload);
-                            adtsOut.write(payload);
-                        } else if (muxer != null && muxerStarted &&
-                                (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                            muxer.writeSampleData(muxerTrack, ob, info);
+                // Drain every ready output: one input buffer yields several AAC
+                // frames. Wait only when no input could be queued.
+                long waitUs = fed ? 0 : 10_000;
+                while (!outputDone) {
+                    int outIdx = codec.dequeueOutputBuffer(info, waitUs);
+                    if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) break;
+                    waitUs = 0;
+                    if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        if (muxer != null) {
+                            muxerTrack   = muxer.addTrack(codec.getOutputFormat());
+                            muxer.start();
+                            muxerStarted = true;
                         }
-                    }
-                    codec.releaseOutputBuffer(outIdx, false);
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        outputDone = true;
+                    } else if (outIdx >= 0) {
+                        ByteBuffer ob = codec.getOutputBuffer(outIdx);
+                        // The codec config is not audio: ADTS headers and the MP4 track carry it.
+                        boolean config = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
+                        if (ob != null && info.size > 0 && !config) {
+                            ob.position(info.offset);
+                            ob.limit(info.offset + info.size);
+                            if (adts) {
+                                adtsOut.write(makeAdtsHeader(info.size + 7, sampleRate, channels));
+                                byte[] payload = new byte[info.size];
+                                ob.get(payload);
+                                adtsOut.write(payload);
+                            } else if (muxerStarted) {
+                                muxer.writeSampleData(muxerTrack, ob, info);
+                            }
+                        }
+                        codec.releaseOutputBuffer(outIdx, false);
+                        if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                            outputDone = true;
+                        }
                     }
                 }
             }
