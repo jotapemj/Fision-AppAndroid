@@ -27,14 +27,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *       Music folder, through {@link ExportStore}: each file is rendered to a
  *       temporary file and published when complete. Each file has a timestamp
  *       to avoid overwrite.</li>
- *   <li>MP3 has no native encoder on Android — the caller must handle that (toast).</li>
+ *   <li>AAC and M4A use the platform encoder; MP3 uses LAME ({@link Mp3Encoder}).</li>
  * </ul>
  */
 public class ExportManager {
 
     private static final String TAG = "ExportManager";
 
-    public enum Format { WAV, AAC, M4A }
+    public enum Format { WAV, AAC, M4A, MP3 }
     public enum VolumeSource { DEFAULT, CURRENT }
 
     public interface Listener {
@@ -77,8 +77,32 @@ public class ExportManager {
             case WAV: return ".wav";
             case AAC: return ".aac";
             case M4A: return ".m4a";
+            case MP3: return ".mp3";
         }
         return ".bin";
+    }
+
+    // Song info for the MP3 tags. Set before starting an export.
+    private String tagTitle, tagArtist, tagCoverPath;
+    private byte[] tagCoverJpeg;   // decoded once per export, on the worker
+
+    /** Title, artist and cover file written to MP3 exports (null = left out). */
+    public void setSongTags(String title, String artist, String coverPath) {
+        tagTitle = title;
+        tagArtist = artist;
+        tagCoverPath = coverPath;
+        tagCoverJpeg = null;
+    }
+
+    /** Tags of one file. A single stem adds its name to the title. */
+    private Mp3Encoder.Tags mp3Tags(File songFolder, String stemOrNull) {
+        if (tagCoverJpeg == null) tagCoverJpeg = Mp3Encoder.coverJpeg(tagCoverPath);
+        String title = tagTitle;
+        if (title != null && stemOrNull != null) {
+            int res = StemSpec.titleResource(stemOrNull, AudioIO.hasStem(songFolder, "vocals2"));
+            title += " (" + (res != 0 ? ctx.getString(res) : stemOrNull) + ")";
+        }
+        return new Mp3Encoder.Tags(title, tagArtist, tagCoverJpeg);
     }
 
     /** Exports the current mixdown. */
@@ -109,7 +133,7 @@ public class ExportManager {
                 if (cancelled.get()) { post(listener, l -> l.onCancelled()); return; }
 
                 // Write in the requested format
-                writeOutput(outFile, mix.samples, mix.sampleRate, mix.channels, format, 70, 100, listener);
+                writeOutput(outFile, mix.samples, mix.sampleRate, mix.channels, format, songFolder, null, 70, 100);
                 if (cancelled.get()) {
                     post(listener, l -> l.onCancelled());
                     return;
@@ -161,14 +185,14 @@ public class ExportManager {
                             WavIO.WavData d = AudioIO.read(src);
                             float[] out = renderStemFx(d, fx, bpm);
                             softLimit(out);
-                            writeOutput(outFile, out, d.sampleRate, 2, format, base, top, listener);
+                            writeOutput(outFile, out, d.sampleRate, 2, format, songFolder, stem, base, top);
                         } else if (format == Format.WAV && srcIsWav) {
                             // Bit-for-bit copy only when source and destination are WAV
                             WavIO.copyFile(src, outFile);
                             post(listener, l -> l.onProgress(top));
                         } else {
                             WavIO.WavData d = AudioIO.read(src);
-                            writeOutput(outFile, d.samples, d.sampleRate, d.channels, format, base, top, listener);
+                            writeOutput(outFile, d.samples, d.sampleRate, d.channels, format, songFolder, stem, base, top);
                         }
                         if (cancelled.get()) { post(listener, l -> l.onCancelled()); return; }
                         ExportStore.publish(ctx, outFile, folderFor(displayName), fileName);
@@ -224,7 +248,7 @@ public class ExportManager {
                     }
                     softLimit(out);
                     if (cancelled.get()) { post(listener, l -> l.onCancelled()); return; }
-                    writeOutput(outFile, out, d.sampleRate, 2, format, 70, 100, listener);
+                    writeOutput(outFile, out, d.sampleRate, 2, format, songFolder, stem, 70, 100);
                 } else if (metronomeWavOrNull == null) {
                     // Direct copy only when both source and destination are WAV
                     if (format == Format.WAV && srcIsWav) {
@@ -232,13 +256,13 @@ public class ExportManager {
                         post(listener, l -> l.onProgress(100));
                     } else {
                         WavIO.WavData d = AudioIO.read(src);
-                        writeOutput(outFile, d.samples, d.sampleRate, d.channels, format, 0, 100, listener);
+                        writeOutput(outFile, d.samples, d.sampleRate, d.channels, format, songFolder, stem, 0, 100);
                     }
                 } else {
                     // Stem + metronome mix
                     MixResult mix = mixStemWithMetronome(src, metronomeWavOrNull, metronomeVol, 0, 70);
                     if (cancelled.get()) { post(listener, l -> l.onCancelled()); return; }
-                    writeOutput(outFile, mix.samples, mix.sampleRate, mix.channels, format, 70, 100, listener);
+                    writeOutput(outFile, mix.samples, mix.sampleRate, mix.channels, format, songFolder, stem, 70, 100);
                 }
                 if (cancelled.get()) {
                     post(listener, l -> l.onCancelled());
@@ -488,17 +512,26 @@ public class ExportManager {
         }
     }
 
+    /** Encodes one file. {@code stemOrNull} names the stem in the tags (null = mix). */
     private void writeOutput(File outFile,
                              float[] samples,
                              int sampleRate,
                              int channels,
                              Format format,
+                             File songFolder,
+                             String stemOrNull,
                              int progressBase,
-                             int progressTop,
-                             Listener listener) throws Exception {
+                             int progressTop) throws Exception {
         if (format == Format.WAV) {
             WavIO.writePcm16(outFile, samples, sampleRate, channels);
             postProgress(progressTop);
+            return;
+        }
+        AacEncoder.ProgressSink progress =
+                pct -> postProgress(progressBase + (progressTop - progressBase) * pct / 100);
+        if (format == Format.MP3) {
+            Mp3Encoder.encode(outFile, samples, sampleRate, channels,
+                    mp3Tags(songFolder, stemOrNull), progress, cancelled::get);
             return;
         }
         // AAC / M4A → encode with MediaCodec
@@ -511,9 +544,7 @@ public class ExportManager {
         }
         boolean adts = (format == Format.AAC);
         AacEncoder.encode(outFile, pcm, sampleRate, channels, AacEncoder.BITRATE_DEFAULT,
-                adts,
-                pct -> postProgress(progressBase + (progressTop - progressBase) * pct / 100),
-                cancelled::get);
+                adts, progress, cancelled::get);
     }
 
     private void postProgress(int pct) {

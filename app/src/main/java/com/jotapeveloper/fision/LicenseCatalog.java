@@ -131,6 +131,21 @@ public class LicenseCatalog {
                 "MIT / Public Domain", "https://github.com/mackron/dr_libs",
                 LIC_MIT + "\n\n---\n\n" + LIC_PUBLIC_DOMAIN));
         ENTRIES.add(new LicenseEntry(
+                "LAME", "The LAME Project",
+                "LGPL 2.0", "https://lame.sourceforge.io",
+                "MP3 encoding uses LAME 3.100 (https://lame.sourceforge.io),\n" +
+                "unmodified.\n\n" +
+                "This library is free software; you can redistribute it and/or\n" +
+                "modify it under the terms of the GNU Library General Public\n" +
+                "License as published by the Free Software Foundation; either\n" +
+                "version 2 of the License, or (at your option) any later version.\n\n" +
+                "This library is distributed in the hope that it will be useful,\n" +
+                "but WITHOUT ANY WARRANTY; without even the implied warranty of\n" +
+                "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n" +
+                "Library General Public License for more details.\n\n" +
+                "Its source and the full license text are in the Fision repository.\n\n" +
+                "For the full text visit https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html"));
+        ENTRIES.add(new LicenseEntry(
                 "chords-db", "David Rubert",
                 "MIT", "https://github.com/tombatossals/chords-db",
                 "Copyright (c) 2016 David Rubert\n\n" + LIC_MIT));

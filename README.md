@@ -62,7 +62,7 @@ https://github.com/user-attachments/assets/fb8d2289-e46d-4a26-9af3-b5bbab4d9315
 ## Also
 
 * **Stem effects**: filter, tempo-synced echo and reverb on each stem.
-* **Export** the mix or each stem to WAV, AAC or M4A.
+* **Export** the mix or each stem to WAV, AAC, M4A or MP3.
 * **Playlists** stored on your server, playable offline.
 * **Chord notation** in American or Latin, with sharps or flats, transposed with the pitch.
 * **Chords over the lyrics** and a **chord grid** of the whole song.
@@ -183,6 +183,7 @@ code from this repository.
 - [Oboe](https://github.com/google/oboe): low-latency audio. Apache 2.0.
 - [SoundTouch](https://www.surina.net/soundtouch/): pitch and tempo. LGPL 2.1.
 - [dr_flac](https://github.com/mackron/dr_libs): FLAC decoding. MIT-0 / Public Domain.
+- [LAME](https://lame.sourceforge.io): MP3 encoding. LGPL 2.0.
 - [KEMAR HRTF measurements](https://sound.media.mit.edu/resources/KEMAR.html),
   MIT Media Lab: free with no restrictions on use, citing the authors.
 

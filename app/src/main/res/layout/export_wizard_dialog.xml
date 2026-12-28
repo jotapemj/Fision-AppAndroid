@@ -73,17 +73,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:visibility="gone"
-        android:layout_marginBottom="6dp">
-
-        <TextView
-            android:id="@+id/tv_wizardProgressSubtitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textColor="#919191"
-            android:fontFamily="@font/noto_sans_regular"
-            android:textSize="13sp"
-            android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="20dp">
 
         <ProgressBar
             android:id="@+id/pb_wizardExport"
@@ -91,7 +81,7 @@
             android:layout_width="match_parent"
             android:layout_height="6dp"
             android:progressTint="?attr/colorPrimary"
-            android:max="100"
+            android:max="1000"
             android:progress="0" />
 
     </LinearLayout>

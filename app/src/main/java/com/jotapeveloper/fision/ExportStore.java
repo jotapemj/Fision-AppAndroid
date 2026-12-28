@@ -132,6 +132,7 @@ final class ExportStore {
             case "wav": return "audio/x-wav";
             case "aac": return "audio/aac";
             case "m4a": return "audio/mp4";
+            case "mp3": return "audio/mpeg";
             default:    return "audio/*";
         }
     }

@@ -1878,11 +1878,13 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
     private ExportManager activeExporter;
     private androidx.appcompat.app.AlertDialog wizardDialog;
     private View wizardRoot;
-    private TextView wizardTitle, wizardProgressSubtitle;
+    private TextView wizardTitle;
     private LinearLayout wizardOptions, wizardExtras, wizardProgressBox;
     private com.google.android.material.checkbox.MaterialCheckBox wizardIncludeMetronome;
     private com.google.android.material.checkbox.MaterialCheckBox wizardIncludeFx;
-    private android.widget.ProgressBar wizardProgressBar;
+    private android.widget.ProgressBar wizardProgressBar;   // 0..1000
+    private ObjectAnimator wizardProgressAnim;
+    private static final long WIZARD_PROGRESS_ANIM_MS = 300;
     private com.google.android.material.button.MaterialButton wizardBackBtn, wizardCancelBtn, wizardSaveBtn;
     private java.util.ArrayDeque<WizardStep> wizardStack = new java.util.ArrayDeque<>();
     private ExportManager.VolumeSource pendingVolumeSource = ExportManager.VolumeSource.DEFAULT;
@@ -1952,7 +1954,6 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         wizardExtras           = wizardRoot.findViewById(R.id.ll_wizardExtras);
         wizardIncludeMetronome = wizardRoot.findViewById(R.id.cb_wizardIncludeMetronome);
         wizardProgressBox      = wizardRoot.findViewById(R.id.ll_wizardProgress);
-        wizardProgressSubtitle = wizardRoot.findViewById(R.id.tv_wizardProgressSubtitle);
         wizardProgressBar      = wizardRoot.findViewById(R.id.pb_wizardExport);
         wizardBackBtn          = wizardRoot.findViewById(R.id.b_wizardBack);
         wizardCancelBtn        = wizardRoot.findViewById(R.id.b_wizardCancel);
@@ -2091,14 +2092,13 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
     }
 
     /** Format step. {@code separate}=true → separate tracks (no metronome cb).
-     *  {@code stem}=true → per-stem (metronome cb visible).
-     *  MP3 omitted: Android does not expose a native MP3 encoder and rolling a
-     *  custom one (LAME/Shine) would be massive. WAV/AAC/M4A cover the ground. */
+     *  {@code stem}=true → per-stem (metronome cb visible). */
     private void buildStepFormat(boolean separate, boolean stem) {
         wizardTitle.setText(R.string.export_format_dialog_title);
         addFormatRow(R.string.export_format_wav, ExportManager.Format.WAV, separate, stem);
         addFormatRow(R.string.export_format_aac, ExportManager.Format.AAC, separate, stem);
         addFormatRow(R.string.export_format_m4a, ExportManager.Format.M4A, separate, stem);
+        addFormatRow(R.string.export_format_mp3, ExportManager.Format.MP3, separate, stem);
         // Metronome checkbox: visible in mix and per-stem; never on separates.
         // Effects checkbox: whenever the exported stems have active FX.
         boolean metronome = !separate;
@@ -2128,7 +2128,18 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         wizardTitle.setText(R.string.export_progress_title);
         wizardProgressBox.setVisibility(View.VISIBLE);
         wizardBackBtn.setVisibility(View.INVISIBLE);
+        if (wizardProgressAnim != null) wizardProgressAnim.cancel();
         wizardProgressBar.setProgress(0);
+    }
+
+    /** Glides the export bar from its current position to {@code percent}. */
+    private void animateWizardProgress(int percent) {
+        if (wizardProgressBar == null) return;
+        if (wizardProgressAnim != null) wizardProgressAnim.cancel();
+        wizardProgressAnim = ObjectAnimator.ofInt(wizardProgressBar, "progress", percent * 10);
+        wizardProgressAnim.setDuration(WIZARD_PROGRESS_ANIM_MS);
+        wizardProgressAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        wizardProgressAnim.start();
     }
 
     /** Selected option row background: same shape as dialog_option_active,
@@ -2195,6 +2206,9 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
         }
         java.util.Map<String, StemFx> fx = pendingIncludeFx ? exportFx(stem) : null;
         activeExporter = new ExportManager(this);
+        SongMetadata md = playbackService.getCurrentMetadata();
+        activeExporter.setSongTags(playbackService.getDisplayTitle(),
+                playbackService.getResolvedArtist(), md != null ? md.coverPath : null);
         ExportManager.Listener listener = buildWizardListener();
         if (stem) {
             activeExporter.exportSingleStem(songFolder, displayName, pendingSingleStem,
@@ -2230,10 +2244,15 @@ public class PlayerActivity extends androidx.appcompat.app.AppCompatActivity {
     private ExportManager.Listener buildWizardListener() {
         return new ExportManager.Listener() {
             @Override public void onProgress(int percent) {
-                if (wizardProgressBar != null) wizardProgressBar.setProgress(percent);
+                animateWizardProgress(percent);
             }
             @Override public void onDone(int filesWritten) {
-                if (wizardDialog != null) wizardDialog.dismiss();
+                // The bar reaches the end before the dialog closes.
+                animateWizardProgress(100);
+                final androidx.appcompat.app.AlertDialog dialog = wizardDialog;
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    if (dialog != null && dialog.isShowing() && !isDestroyed()) dialog.dismiss();
+                }, WIZARD_PROGRESS_ANIM_MS);
                 android.widget.Toast.makeText(PlayerActivity.this,
                         R.string.export_done, android.widget.Toast.LENGTH_LONG).show();
             }

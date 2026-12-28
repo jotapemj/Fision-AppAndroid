@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(audioengine LANGUAGES CXX)
+project(audioengine LANGUAGES C CXX)
 
 set(CMAKE_ANDROID_STL_TYPE c++_shared)
 set(CMAKE_CXX_STANDARD 17)
@@ -11,7 +11,9 @@ set(ENGINE_SRC
         engine/Track.cpp
         engine/WavReader.cpp
         engine/HrtfBank.cpp
-        jni/AudioEngine_JNI.cpp)
+        engine/Mp3Writer.cpp
+        jni/AudioEngine_JNI.cpp
+        jni/Mp3Encoder_JNI.cpp)
 
 add_library(audioengine SHARED ${ENGINE_SRC})
 
@@ -39,11 +41,21 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "x86" OR CMAKE_SYSTEM_PROCESSOR MATCHES "i686
     target_compile_definitions(soundtouch PRIVATE SOUNDTOUCH_DISABLE_X86_OPTIMIZATIONS)
 endif()
 
+# LAME (MP3 export): unmodified sources, static library
+file(GLOB LAME_SRC ${CMAKE_CURRENT_SOURCE_DIR}/vendor/lame/libmp3lame/*.c)
+add_library(mp3lame STATIC ${LAME_SRC})
+target_compile_definitions(mp3lame PRIVATE HAVE_CONFIG_H=1)
+target_compile_options(mp3lame PRIVATE -w)
+target_include_directories(mp3lame
+        PRIVATE vendor/lame vendor/lame/libmp3lame
+        PUBLIC vendor/lame/include)
+
 # Enlazado
 target_link_libraries(audioengine
         PRIVATE
         oboe::oboe
         soundtouch
+        mp3lame
         ${android-lib}
         ${log-lib})
 
